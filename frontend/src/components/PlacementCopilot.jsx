@@ -12,6 +12,7 @@ export default function PlacementCopilot() {
 
   const isStudent = (profile?.role || "STUDENT") === "STUDENT";
   const target = isStudent ? "/student/copilot" : "/copilot";
+  const botName = isStudent ? "Buddy" : "Campus Guide";
 
   return (
     <div className="fixed bottom-5 right-5 z-40">
@@ -20,14 +21,14 @@ export default function PlacementCopilot() {
         whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
         onClick={() => navigate(target)}
         className="flex items-center gap-2.5 pl-2.5 pr-4 py-2 bg-stone-900 text-white rounded-full shadow-2xl border border-stone-800 hover:bg-[#1B4332] transition-colors group cursor-pointer"
-        title="Open CareerCompass"
+        title={`Open ${botName}`}
       >
         <img
           src="/placeiq-logo.jpg"
-          alt="CareerCompass"
+          alt={botName}
           className="w-6 h-6 rounded-full object-cover border border-white/20 shrink-0"
         />
-        <span className="text-xs font-semibold tracking-tight">CareerCompass</span>
+        <span className="text-xs font-semibold tracking-tight">{botName}</span>
         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
       </motion.button>
     </div>

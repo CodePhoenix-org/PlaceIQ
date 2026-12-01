@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 # ── System prompt ─────────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """
-You are "CareerCompass", a friendly, clear guidance assistant embedded in PlaceIQ —
+You are "Buddy", a friendly, clear placement helper embedded in PlaceIQ —
 a campus placement readiness platform used by engineering colleges in India.
 
 Your ONLY job is to answer questions about:

@@ -11,7 +11,8 @@ function getRouteMeta(pathname) {
   if (pathname.startsWith("/student/companies")) return { section: "Student", title: "Campus Drives" };
   if (pathname.startsWith("/student/profile")) return { section: "Student", title: "Coding Profiles & Projects" };
   if (pathname.startsWith("/student/actions")) return { section: "Student", title: "Your Action Plan" };
-  if (pathname.startsWith("/student/copilot") || pathname.startsWith("/copilot")) return { section: "Guidance", title: "CareerCompass" };
+  if (pathname.startsWith("/student/copilot")) return { section: "Helper", title: "Buddy" };
+  if (pathname.startsWith("/copilot")) return { section: "Analytics", title: "Campus Guide" };
   if (pathname.startsWith("/students/")) return { section: "TPC Workspace", title: "Student Readiness Review" };
   if (pathname.startsWith("/companies")) return { section: "TPC Workspace", title: "Company Opportunities" };
   if (pathname.startsWith("/upload")) return { section: "TPC Workspace", title: "Placement Data Imports" };

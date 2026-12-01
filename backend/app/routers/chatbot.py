@@ -23,7 +23,7 @@ from app.services.chatbot.gemini_service import (
     answer_placement_question,
 )
 
-router = APIRouter(prefix="/api", tags=["CareerCompass"])
+router = APIRouter(prefix="/api", tags=["Buddy"])
 logger = logging.getLogger(__name__)
 
 

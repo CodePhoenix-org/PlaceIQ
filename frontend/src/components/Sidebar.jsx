@@ -62,7 +62,7 @@ const studentGroups = [
     items: [
       { to: "/student/profile", label: "Coding & Projects", icon: icons.profile },
       { to: "/student/actions", label: "Your Action Plan", icon: icons.actions },
-      { to: "/student/copilot", label: "CareerCompass", icon: icons.copilot },
+      { to: "/student/copilot", label: "Buddy", icon: icons.copilot },
     ],
   },
 ];
@@ -75,7 +75,7 @@ const staffGroups = [
       { to: "/companies", label: "Company Opportunities", icon: icons.companies },
       { to: "/upload", label: "Upload Data", icon: icons.upload },
       { to: "/interventions", label: "Action Plans", icon: icons.actions },
-      { to: "/copilot", label: "CareerCompass", icon: icons.copilot },
+      { to: "/copilot", label: "Campus Guide", icon: icons.copilot },
     ],
   },
 ];

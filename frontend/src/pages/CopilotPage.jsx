@@ -130,6 +130,7 @@ export default function CopilotPage() {
   const role = profile?.role || "STUDENT";
   const isStudent = role === "STUDENT";
   const isAdmin = role === "ADMIN";
+  const botName = isStudent ? "Buddy" : "Campus Guide";
   const prompts = isStudent ? STUDENT_PROMPTS : isAdmin ? ADMIN_PROMPTS : TPC_PROMPTS;
   const roleBadge = isStudent ? "Student" : isAdmin ? "Admin" : "TPC Cell";
   const headerSubtitle = isStudent
@@ -313,13 +314,13 @@ export default function CopilotPage() {
         <div className="flex items-center gap-3 min-w-0">
           <img
             src="/placeiq-logo.jpg"
-            alt="CareerCompass"
+            alt={botName}
             className="w-10 h-10 rounded-2xl object-cover shadow-[0_4px_12px_-2px_rgba(27,67,50,0.25)] border border-stone-200/80 shrink-0"
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-stone-900">
-                CareerCompass
+                {botName}
               </h1>
               <span className="px-2.5 py-0.5 rounded-full bg-[#1B4332] text-white text-[10px] font-bold uppercase tracking-wider">
                 {roleBadge}
@@ -353,7 +354,7 @@ export default function CopilotPage() {
           >
             <img
               src="/placeiq-logo.jpg"
-              alt="CareerCompass"
+              alt={botName}
               className="w-16 h-16 rounded-3xl object-cover mx-auto shadow-[0_12px_28px_-6px_rgba(27,67,50,0.3)] border border-stone-200/90"
             />
             <div className="space-y-2">
@@ -366,7 +367,7 @@ export default function CopilotPage() {
               </h2>
               <p className="text-sm text-stone-500 max-w-md mx-auto">
                 {isStudent
-                  ? "Ask CareerCompass in plain words — check your eligible companies, scores, or simple weekly steps."
+                  ? "Ask Buddy in plain words — check your eligible companies, scores, or simple weekly steps."
                   : isAdmin
                     ? "See registered portal accounts, active coding profiles, and drive participation."
                     : "Check how many students are sitting in placements, round selections, attendance, and branch growth."}
