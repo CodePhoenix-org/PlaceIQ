@@ -41,6 +41,11 @@ const icons = {
       <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
     </svg>
   ),
+  copilot: (
+    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+    </svg>
+  ),
 };
 
 const studentGroups = [
@@ -57,6 +62,7 @@ const studentGroups = [
     items: [
       { to: "/student/profile", label: "Coding & Projects", icon: icons.profile },
       { to: "/student/actions", label: "Your Action Plan", icon: icons.actions },
+      { to: "/student/copilot", label: "CareerCompass", icon: icons.copilot },
     ],
   },
 ];
@@ -69,6 +75,7 @@ const staffGroups = [
       { to: "/companies", label: "Company Opportunities", icon: icons.companies },
       { to: "/upload", label: "Upload Data", icon: icons.upload },
       { to: "/interventions", label: "Action Plans", icon: icons.actions },
+      { to: "/copilot", label: "CareerCompass", icon: icons.copilot },
     ],
   },
 ];

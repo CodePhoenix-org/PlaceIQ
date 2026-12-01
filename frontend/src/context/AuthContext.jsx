@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api, { supabase } from "../api/axios";
-import { clearResourceCache } from "../components/Placement";
+import { clearResourceCache, prefetchPortal } from "../components/Placement";
 
 const PROFILE_CACHE_KEY = "placeiq_cached_profile";
 const AuthContext = createContext(undefined);
@@ -63,6 +63,7 @@ export function AuthProvider({ children }) {
     const cached = readCachedProfile(user.id);
     if (cached) {
       setProfile(cached);
+      prefetchPortal(cached.role);
     } else {
       setProfile(null);
     }
@@ -77,7 +78,10 @@ export function AuthProvider({ children }) {
         } catch {
           // ignore storage quota errors
         }
-        if (active) setProfile(r.data);
+        if (active) {
+          setProfile(r.data);
+          prefetchPortal(r.data?.role);
+        }
       })
       .catch((e) => {
         if (active && !cached)

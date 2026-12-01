@@ -1,25 +1,27 @@
 /**
  * App.jsx — React Router v6 route definitions & Lenis smooth scrolling
  */
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Lenis from "lenis";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Layout from "./components/Layout";
-import { ToastProvider } from "./components/ui";
+import { AppShellSkeleton, ToastProvider } from "./components/ui";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import StudentDetail from "./pages/StudentDetail";
-import UploadData from "./pages/UploadData";
-import Interventions from "./pages/Interventions";
-import AdminPanel from "./pages/AdminPanel";
-import Companies from "./pages/Companies";
-import StudentDashboard from "./pages/StudentDashboard";
-import StudentEligibility from "./pages/StudentEligibility";
-import StudentCompanies from "./pages/StudentCompanies";
-import StudentProfile from "./pages/StudentProfile";
-import StudentActions from "./pages/StudentActions";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const StudentDetail = lazy(() => import("./pages/StudentDetail"));
+const UploadData = lazy(() => import("./pages/UploadData"));
+const Interventions = lazy(() => import("./pages/Interventions"));
+const AdminPanel = lazy(() => import("./pages/AdminPanel"));
+const Companies = lazy(() => import("./pages/Companies"));
+const StudentDashboard = lazy(() => import("./pages/StudentDashboard"));
+const StudentEligibility = lazy(() => import("./pages/StudentEligibility"));
+const StudentCompanies = lazy(() => import("./pages/StudentCompanies"));
+const StudentProfile = lazy(() => import("./pages/StudentProfile"));
+const StudentActions = lazy(() => import("./pages/StudentActions"));
+const CopilotPage = lazy(() => import("./pages/CopilotPage"));
 
 export default function App() {
   // Initialize Lenis smooth momentum scrolling
@@ -43,7 +45,8 @@ export default function App() {
 
   return (
     <ToastProvider>
-      <Routes>
+      <Suspense fallback={<AppShellSkeleton />}>
+        <Routes>
       {/* Public routes */}
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
@@ -58,6 +61,7 @@ export default function App() {
           <Route path="/student/companies" element={<StudentCompanies />} />
           <Route path="/student/profile" element={<StudentProfile />} />
           <Route path="/student/actions" element={<StudentActions />} />
+          <Route path="/student/copilot" element={<CopilotPage />} />
 
           {/* Staff / Coordinator routes */}
           <Route path="/dashboard" element={<Dashboard />} />
@@ -65,13 +69,15 @@ export default function App() {
           <Route path="/upload" element={<UploadData />} />
           <Route path="/interventions" element={<Interventions />} />
           <Route path="/companies" element={<Companies />} />
+          <Route path="/copilot" element={<CopilotPage />} />
           <Route path="/admin" element={<AdminPanel />} />
         </Route>
       </Route>
 
-      {/* Catch-all fallback */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          {/* Catch-all fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </ToastProvider>
   );
 }

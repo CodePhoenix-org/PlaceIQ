@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useParams } from "react-router-dom";
 import api from "../api/axios";
 import InterviewReadinessModal from "../components/InterviewReadinessModal";
@@ -942,16 +943,26 @@ export default function StudentDetail() {
             </Card>
           )}
 
-          {showInterviewModal && interviewReadiness && (
-            <div className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-              <div className="max-w-4xl w-full my-8">
-                <InterviewReadinessModal
-                  readiness={interviewReadiness}
-                  onClose={() => setShowInterviewModal(false)}
-                />
-              </div>
-            </div>
-          )}
+          {showInterviewModal &&
+            interviewReadiness &&
+            createPortal(
+              <div
+                data-lenis-prevent
+                onClick={() => setShowInterviewModal(false)}
+                className="fixed inset-0 z-[100] bg-stone-950/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="max-w-4xl w-full my-auto"
+                >
+                  <InterviewReadinessModal
+                    readiness={interviewReadiness}
+                    onClose={() => setShowInterviewModal(false)}
+                  />
+                </div>
+              </div>,
+              document.body,
+            )}
         </>
       )}
     </div>

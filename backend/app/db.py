@@ -16,10 +16,18 @@ from app.config import settings
 # ── Engine ────────────────────────────────────────────────
 # pool_pre_ping=True makes SQLAlchemy test the connection before using it,
 # which prevents errors from stale/closed connections.
+_is_sqlite = settings.DATABASE_URL.startswith("sqlite")
+_engine_kwargs = (
+    {}
+    if _is_sqlite
+    else {"pool_size": 10, "max_overflow": 20, "pool_recycle": 300}
+)
+
 engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,
     echo=False,  # set to True to see raw SQL in logs during development
+    **_engine_kwargs,
 )
 
 # ── Session factory ───────────────────────────────────────

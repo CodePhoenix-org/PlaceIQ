@@ -47,7 +47,7 @@ export default function Login() {
 
       {/* Main Login Card */}
       <motion.div
-        className="max-w-md w-full mx-auto bg-[#FFFDF9] rounded-[32px] sm:rounded-[36px] p-6 sm:p-8 md:p-11 border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_14px_34px_-12px_rgba(28,25,23,0.12),0_4px_10px_rgba(28,25,23,0.05)] my-8 sm:my-12"
+        className="max-w-md w-full mx-auto bg-[#FFFDF9] rounded-[28px] sm:rounded-[32px] p-6 sm:p-8 md:p-11 border border-[#E7DFD3]/90 shadow-[0_14px_34px_-12px_rgba(28,25,23,0.10),0_4px_12px_rgba(28,25,23,0.04)] my-8 sm:my-12"
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={getMotionTransition(useReducedMotion(), SMOOTH_SPRING)}

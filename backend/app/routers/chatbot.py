@@ -19,10 +19,11 @@ from app.models.tables import Student
 from app.services.chatbot.gemini_service import (
     build_student_context,
     build_cohort_context,
+    build_role_visuals,
     answer_placement_question,
 )
 
-router = APIRouter(prefix="/api", tags=["Placement Copilot"])
+router = APIRouter(prefix="/api", tags=["CareerCompass"])
 logger = logging.getLogger(__name__)
 
 
@@ -38,6 +39,8 @@ class ChatResponse(BaseModel):
     answer: str
     context_type: str
     role: str
+    metrics: list[dict] = []
+    charts: list[dict] = []
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -71,8 +74,15 @@ def chat(
             ctx_label = "cohort"
 
         answer = answer_placement_question(body.question, context, role)
+        metrics, charts = build_role_visuals(db, role)
 
-        return ChatResponse(answer=answer, context_type=ctx_label, role=role)
+        return ChatResponse(
+            answer=answer,
+            context_type=ctx_label,
+            role=role,
+            metrics=metrics,
+            charts=charts,
+        )
 
     except RuntimeError as e:
         logger.error("Chatbot error: %s", e)

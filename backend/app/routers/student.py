@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.auth import require_role
+from app.cache import cached_call
 from app.db import get_db
 from app.models.tables import Student
 from app.models.placement import (
@@ -89,7 +90,7 @@ def export_docx(student=Depends(linked_student), db: Session = Depends(get_db)):
 @router.get("/dashboard")
 def dashboard_endpoint(student=Depends(linked_student), db: Session = Depends(get_db)):
     """Use the same intelligence response as staff diagnosis."""
-    return diagnosis(db, student)
+    return cached_call(f"student:diag:{student.id}", 30.0, lambda: diagnosis(db, student))
 
 
 @router.get("/oa-readiness")
@@ -153,18 +154,22 @@ def interview_readiness(student=Depends(linked_student), db: Session = Depends(g
 
     dev_dict = _dev_profile_dict(dev_profile_obj) if dev_profile_obj else None
 
-    return compute_interview_readiness(
-        skill_assessment=assessment_dict,
-        projects=projects_list,
-        internships=internships_list,
-        dev_profile=dev_dict,
+    return cached_call(
+        f"student:interview:{student.id}",
+        30.0,
+        lambda: compute_interview_readiness(
+            skill_assessment=assessment_dict,
+            projects=projects_list,
+            internships=internships_list,
+            dev_profile=dev_dict,
+        ),
     )
 
 
 @router.get("/eligibility")
 @router.get("/companies")
 def eligibility(student=Depends(linked_student), db: Session = Depends(get_db)):
-    return diagnosis(db, student)
+    return cached_call(f"student:diag:{student.id}", 30.0, lambda: diagnosis(db, student))
 
 
 @router.get("/actions")

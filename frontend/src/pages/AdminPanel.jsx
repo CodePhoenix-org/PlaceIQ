@@ -2,6 +2,7 @@ import { useState } from "react";
 import api from "../api/axios";
 import {
   Card,
+  Metric,
   PageTitle,
   State,
   useResource,
@@ -93,13 +94,41 @@ export default function AdminPanel() {
     }
   }
 
+  const profileList = profiles.data || [];
+  const studentAccounts = profileList.filter((p) => p.role === "STUDENT").length;
+  const staffAccounts = profileList.length - studentAccounts;
+
   return (
     <div className="space-y-6 sm:space-y-8">
       <PageTitle
-        title="Placement Controls & System Governance"
-        eyebrow="Administration"
-        subtitle="Manage recruiter eligibility rules, RBAC user permissions, campus visit logs, and Gate 2 OA model provenance."
+        title="Admin Control Center"
+        eyebrow="System Governance"
+        subtitle="Manage user roles and student account links, official company eligibility cutoffs, campus visits, and audit history."
       />
+
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <Metric
+          label="Registered Accounts"
+          value={profileList.length}
+          detail={`${studentAccounts} student · ${staffAccounts} staff/admin`}
+          badge={<Badge variant="verified" size="sm">Active</Badge>}
+        />
+        <Metric
+          label="Company Policies"
+          value={companies.data?.length ?? 0}
+          detail="Configured eligibility rule sets"
+        />
+        <Metric
+          label="Campus Visits"
+          value={visits.data?.length ?? 0}
+          detail="Recorded drive visit snapshots"
+        />
+        <Metric
+          label="Audit Events"
+          value={audit.data?.length ?? 0}
+          detail="Logged role & policy changes"
+        />
+      </div>
 
       {errorMsg && (
         <div

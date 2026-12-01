@@ -1,10 +1,10 @@
 const SURFACE_VARIANTS = {
   default:
-    "bg-white border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_6px_20px_-6px_rgba(28,25,23,0.09),0_2px_4px_rgba(28,25,23,0.05),inset_0_1px_0_rgba(255,255,255,0.95)]",
+    "bg-[#FFFDF9] border border-[#E7DFD3]/90 shadow-[0_4px_20px_-4px_rgba(28,25,23,0.07),0_2px_6px_-1px_rgba(28,25,23,0.03)] transition-all duration-200",
   tinted:
-    "bg-[#FAF6F0] border border-stone-200/90 border-b-2 border-b-stone-300/70 shadow-[inset_0_1px_2px_rgba(28,25,23,0.04)]",
+    "bg-[#FAF6F0] border border-[#E7DFD3]/80 shadow-[inset_0_1px_2px_rgba(28,25,23,0.03)]",
   interactive:
-    "bg-white border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_6px_20px_-6px_rgba(28,25,23,0.09),0_2px_4px_rgba(28,25,23,0.05),inset_0_1px_0_rgba(255,255,255,0.95)] transition-all duration-200 hover:-translate-y-1 hover:border-emerald-400/90 hover:border-b-emerald-500/80 hover:shadow-[0_14px_30px_-8px_rgba(28,25,23,0.13),0_4px_12px_-2px_rgba(16,185,129,0.14)]",
+    "bg-[#FFFDF9] border border-[#E7DFD3]/90 shadow-[0_4px_20px_-4px_rgba(28,25,23,0.07),0_2px_6px_-1px_rgba(28,25,23,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-emerald-300/90 hover:shadow-[0_14px_30px_-8px_rgba(27,67,50,0.14),0_4px_12px_-2px_rgba(16,185,129,0.1)]",
 };
 
 export function Card({

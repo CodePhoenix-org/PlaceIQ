@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timezone
 from app.auth import get_current_user, require_role
+from app.cache import cached_call, invalidate_prefix
 from app.db import get_db
 from app.models.tables import Student, AuditLog, Intervention
 from app.models.placement import (
@@ -268,35 +269,38 @@ def import_report(run_id: UUID, download: bool = False, db: Session = Depends(ge
 
 @router.get("/tpc/dashboard")
 def dashboard(batch: int | None = None, db: Session = Depends(get_db), user=Depends(staff)):
-    query = db.query(Student)
-    if batch is not None:
-        query = query.filter(Student.batch == batch)
-    cohort = query.all()
-    catalog = company_catalog(db)
-    roster, reasons = [], Counter()
-    for student in cohort:
-        profile = student_dict(student)
-        summary = lockout([evaluate(profile, c["criteria"]) for c in catalog])
-        reasons.update(summary["reason_distribution"])
-        roster.append({**profile, **summary})
-    ids = [s.id for s in cohort]
-    rounds = db.query(RecruitmentRoundResult).filter(RecruitmentRoundResult.student_id.in_(ids)).all() if ids else []
-    stages = {}
-    for result in rounds:
-        key = (result.round_order, result.round_name)
-        stages.setdefault(key, {"appeared": set(), "cleared": set(), "absent": set(), "not_cleared": set()})
-        if result.appeared:
-            stages[key]["appeared"].add(result.student_id)
-        for status, name in (("CLEARED", "cleared"), ("ABSENT", "absent"), ("NOT_CLEARED", "not_cleared")):
-            if result.status == status:
-                stages[key][name].add(result.student_id)
-    return {"total_students": len(roster), "eligible_students": sum(s["eligible_companies"] > 0 for s in roster),
-            "eligibility_locked": sum(s["blocked_companies"] > 0 for s in roster),
-            "unknown_students": sum(s["unknown_companies"] > 0 for s in roster),
-            "students": roster, "bottlenecks": dict(reasons),
-            "funnel": [{"round_name": name, "round_order": order, **{k: len(v) for k, v in counts.items()}} for (order, name), counts in sorted(stages.items())],
-            "funnel_note": "Unique students per recorded round across visits; stages may cover different populations. Absence is not failure.",
-            "readiness": UNAVAILABLE}
+    def _compute():
+        query = db.query(Student)
+        if batch is not None:
+            query = query.filter(Student.batch == batch)
+        cohort = query.all()
+        catalog = company_catalog(db)
+        roster, reasons = [], Counter()
+        for student in cohort:
+            profile = student_dict(student)
+            summary = lockout([evaluate(profile, c["criteria"]) for c in catalog])
+            reasons.update(summary["reason_distribution"])
+            roster.append({**profile, **summary})
+        ids = [s.id for s in cohort]
+        rounds = db.query(RecruitmentRoundResult).filter(RecruitmentRoundResult.student_id.in_(ids)).all() if ids else []
+        stages = {}
+        for result in rounds:
+            key = (result.round_order, result.round_name)
+            stages.setdefault(key, {"appeared": set(), "cleared": set(), "absent": set(), "not_cleared": set()})
+            if result.appeared:
+                stages[key]["appeared"].add(result.student_id)
+            for status, name in (("CLEARED", "cleared"), ("ABSENT", "absent"), ("NOT_CLEARED", "not_cleared")):
+                if result.status == status:
+                    stages[key][name].add(result.student_id)
+        return {"total_students": len(roster), "eligible_students": sum(s["eligible_companies"] > 0 for s in roster),
+                "eligibility_locked": sum(s["blocked_companies"] > 0 for s in roster),
+                "unknown_students": sum(s["unknown_companies"] > 0 for s in roster),
+                "students": roster, "bottlenecks": dict(reasons),
+                "funnel": [{"round_name": name, "round_order": order, **{k: len(v) for k, v in counts.items()}} for (order, name), counts in sorted(stages.items())],
+                "funnel_note": "Unique students per recorded round across visits; stages may cover different populations. Absence is not failure.",
+                "readiness": UNAVAILABLE}
+
+    return cached_call(f"tpc:dashboard:{batch or 'all'}", 30.0, _compute)
 
 
 @router.get("/actions")

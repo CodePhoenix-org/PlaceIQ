@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Card,
@@ -8,39 +8,56 @@ import {
   useResource,
   inputClass,
 } from "../components/Placement";
-import { Badge, Button, EmptyState } from "../components/ui";
+import { Badge, Button, EmptyState, Pagination } from "../components/ui";
 import { TabSelector } from "../components/motion";
 
 export default function Dashboard() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const { data, loading, error } = useResource("/api/tpc/dashboard");
 
-  const students = (
-    data?.students.filter(
-      (s) =>
-        `${s.name} ${s.branch} ${s.batch}`
-          .toLowerCase()
-          .includes(search.toLowerCase()) &&
-        (filter === "all" ||
-          (filter === "eligible"
-            ? s.eligible_companies > 0
-            : s.blocked_companies > 0)),
-    ) || []
-  ).sort(
-    (a, b) =>
-      b.eligible_companies - a.eligible_companies ||
-      (b.batch || 0) - (a.batch || 0) ||
-      (a.lockout_index ?? 100) - (b.lockout_index ?? 100) ||
-      (a.name || "").localeCompare(b.name || ""),
+  const students = useMemo(
+    () =>
+      (
+        data?.students.filter(
+          (s) =>
+            `${s.name} ${s.branch} ${s.batch}`
+              .toLowerCase()
+              .includes(search.toLowerCase()) &&
+            (filter === "all" ||
+              (filter === "eligible"
+                ? s.eligible_companies > 0
+                : s.blocked_companies > 0)),
+        ) || []
+      ).sort(
+        (a, b) =>
+          b.eligible_companies - a.eligible_companies ||
+          (b.batch || 0) - (a.batch || 0) ||
+          (a.lockout_index ?? 100) - (b.lockout_index ?? 100) ||
+          (a.name || "").localeCompare(b.name || ""),
+      ),
+    [data?.students, search, filter],
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, filter, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(students.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedStudents = useMemo(
+    () => students.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [students, safePage, pageSize],
   );
 
   return (
     <div className="space-y-6 sm:space-y-8">
       <PageTitle
         title="Placement Command Center"
-        eyebrow="TPC Cohort Intelligence"
-        subtitle="Understand policy restrictions, track recruitment stages, and focus targeted student support."
+        eyebrow="Training & Placement"
+        subtitle="Track eligibility cutoffs, recruitment stages, and student readiness across the cohort."
       />
 
       <State loading={loading} error={error} />
@@ -48,24 +65,52 @@ export default function Dashboard() {
       {data && (
         <>
           <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <Metric label="Total students" value={data.total_students} />
+            <Metric
+              label="Total students"
+              value={data.total_students}
+              detail="Active student records in cohort"
+              progress={100}
+              icon={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                </svg>
+              }
+            />
             <Metric
               label="Eligible (≥1 drive)"
               value={data.eligible_students}
               detail="Qualifies for at least one company role"
+              progress={data.total_students ? Math.round((100 * data.eligible_students) / data.total_students) : 0}
               badge={<Badge variant="eligible" size="sm">Eligible</Badge>}
+              icon={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              }
             />
             <Metric
               label="Blocked from ≥1 drive"
               value={data.eligibility_locked}
-              detail="Blocked by a cutoff on at least one drive; may qualify elsewhere"
+              detail="Blocked by a cutoff on at least one drive"
+              progress={data.total_students ? Math.round((100 * data.eligibility_locked) / data.total_students) : 0}
               badge={<Badge variant="warning" size="sm">Restricted</Badge>}
+              icon={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
+              }
             />
             <Metric
               label="Needs verification"
               value={data.unknown_students}
-              detail="Missing academic fields or manual criteria check"
+              detail="Missing academic fields or manual check"
+              progress={data.total_students ? Math.round((100 * data.unknown_students) / data.total_students) : 0}
               badge={<Badge variant="neutral" size="sm">Pending</Badge>}
+              icon={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              }
             />
           </div>
 
@@ -183,6 +228,7 @@ export default function Dashboard() {
             </div>
 
             {students.length ? (
+              <>
               <div className="overflow-x-auto max-h-[540px] rounded-xl border border-[#E7DFD3]">
                 <table className="w-full text-sm text-left border-collapse">
                   <thead className="sticky top-0 z-10 bg-[#F3ECE1] border-b border-[#E3D8C8]">
@@ -196,7 +242,7 @@ export default function Dashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EFE7DA] bg-[#FFFDF9]">
-                    {students.map((s) => (
+                    {pagedStudents.map((s) => (
                       <tr
                         key={s.id}
                         className="hover:bg-[#FAF6F0]/85 transition-colors"
@@ -246,6 +292,15 @@ export default function Dashboard() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                totalItems={students.length}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
+            </>
             ) : (
               <EmptyState
                 title="No students match."

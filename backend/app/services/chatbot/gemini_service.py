@@ -19,6 +19,10 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.ml.predict import predict_oa_readiness
 from app.models.placement import (
+    CompanyVisit,
+    ImportRun,
+    Profile,
+    RecruitmentRoundResult,
     StudentDeveloperProfile,
     StudentInternship,
     StudentProject,
@@ -34,8 +38,8 @@ logger = logging.getLogger(__name__)
 # ── System prompt ─────────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """
-You are "Placement Copilot", an AI assistant embedded in PlaceIQ —
-a placement intelligence system used by engineering colleges in India.
+You are "CareerCompass", a friendly, clear guidance assistant embedded in PlaceIQ —
+a campus placement readiness platform used by engineering colleges in India.
 
 Your ONLY job is to answer questions about:
 - Student placement readiness (OA odds, skill assessments, eligibility)
@@ -207,16 +211,63 @@ def build_cohort_context(db: Session) -> str:
 
     branch_counts = Counter(s.branch for s in students if s.branch)
 
+    # Placement attendance & round funnel stats
+    round_rows = db.query(RecruitmentRoundResult).all()
+    visits_count = db.query(CompanyVisit).count()
+    sitting_students = len({r.student_id for r in round_rows if r.appeared})
+    total_appeared = sum(1 for r in round_rows if r.appeared)
+    total_absent = sum(1 for r in round_rows if not r.appeared)
+    total_cleared = sum(1 for r in round_rows if r.appeared and (r.status or "").upper() == "CLEARED")
+    attendance_pct = round(100 * total_appeared / len(round_rows)) if round_rows else 0
+
+    round_stats: dict[str, dict[str, int]] = {}
+    for r in round_rows:
+        rname = r.round_name or "OA"
+        bucket = round_stats.setdefault(rname, {"appeared": 0, "cleared": 0, "not_cleared": 0, "absent": 0})
+        if r.appeared:
+            bucket["appeared"] += 1
+            if (r.status or "").upper() == "CLEARED":
+                bucket["cleared"] += 1
+            else:
+                bucket["not_cleared"] += 1
+        else:
+            bucket["absent"] += 1
+
+    # Portal registration & activity stats (for Admin)
+    profiles = db.query(Profile).all()
+    role_counts = Counter((p.role or "STUDENT").upper() for p in profiles)
+    dev_profiles = db.query(StudentDeveloperProfile).all()
+    synced_profiles = sum(1 for d in dev_profiles if d.last_synced_at is not None)
+    projects_count = db.query(StudentProject).count()
+    imports_count = db.query(ImportRun).count()
+
     lines = [
         "=== COHORT OVERVIEW ===",
         f"Total active students: {total}",
-        f"Students with active backlogs: {backlogs} ({round(backlogs/total*100)}%)",
-        f"Students with CGPA < 6.0: {low_cgpa} ({round(low_cgpa/total*100)}%)",
-        f"Students with 12th marks < 60%: {low_12th} ({round(low_12th/total*100)}%)",
+        f"Students sitting in placements (appeared >=1 round): {sitting_students}",
+        f"Placement attendance rate: {attendance_pct}% ({total_appeared} appeared, {total_absent} absent across {len(round_rows)} round entries)",
+        f"Total round clearances: {total_cleared}",
+        f"Total company visits recorded: {visits_count}",
+        f"Students with active backlogs: {backlogs} ({round(backlogs/total*100) if total else 0}%)",
+        f"Students with CGPA < 6.0: {low_cgpa} ({round(low_cgpa/total*100) if total else 0}%)",
+        f"Students with 12th marks < 60%: {low_12th} ({round(low_12th/total*100) if total else 0}%)",
         f"Average roles blocked per student: {avg_lockout}",
         "",
-        "=== BRANCH DISTRIBUTION ===",
+        "=== PORTAL REGISTRATION & ACTIVITY ===",
+        f"Registered portal accounts: {len(profiles)} (Students: {role_counts.get('STUDENT', 0)}, TPC: {role_counts.get('TPC_COORDINATOR', 0)}, Admin: {role_counts.get('ADMIN', 0)})",
+        f"Active coding profiles synced: {synced_profiles} of {len(dev_profiles)} connected",
+        f"Projects submitted on portal: {projects_count}",
+        f"CSV imports completed: {imports_count}",
+        "",
+        "=== ROUND FUNNEL & ATTENDANCE ===",
     ]
+    for rname, st in round_stats.items():
+        lines.append(
+            f"  {rname}: {st['appeared']} appeared, {st['cleared']} cleared, {st['not_cleared']} not cleared, {st['absent']} absent"
+        )
+
+    lines.append("")
+    lines.append("=== BRANCH DISTRIBUTION ===")
     for branch, count in branch_counts.most_common():
         lines.append(f"  {branch}: {count} students")
 
@@ -307,19 +358,160 @@ def _generate_fallback_response(question: str, context: str, role: str) -> str:
             "keeping your coding practice consistent, and verifying your project links in **Coding & Projects**."
         )
 
-    # TPC / Admin cohort fallback
+    if role == "ADMIN":
+        total_students = _extract(r"Total active students:\s*(\d+)", context, "0")
+        reg_line = _extract(r"Registered portal accounts:\s*(.+)", context, "0")
+        synced_line = _extract(r"Active coding profiles synced:\s*(.+)", context, "0")
+        proj_count = _extract(r"Projects submitted on portal:\s*(\d+)", context, "0")
+        imp_count = _extract(r"CSV imports completed:\s*(\d+)", context, "0")
+        att_line = _extract(r"Placement attendance rate:\s*(.+)", context, "N/A")
+        return (
+            f"### Portal Registration & Activity Summary\n"
+            f"- **Total Student Records:** {total_students}\n"
+            f"- **Registered Accounts:** {reg_line}\n"
+            f"- **Active Coding Profiles Synced:** {synced_line}\n"
+            f"- **Projects Submitted:** {proj_count} · **CSV Imports:** {imp_count}\n"
+            f"- **Placement Attendance:** {att_line}\n\n"
+            "Encourage unregistered students to activate their accounts so their coding handles and project links stay synced."
+        )
+
+    # TPC Coordinator cohort fallback
     total_students = _extract(r"Total active students:\s*(\d+)", context, "0")
+    sitting = _extract(r"Students sitting in placements.*?:\s*(\d+)", context, "0")
+    att_line = _extract(r"Placement attendance rate:\s*(.+)", context, "N/A")
+    cleared = _extract(r"Total round clearances:\s*(\d+)", context, "0")
+    visits = _extract(r"Total company visits recorded:\s*(\d+)", context, "0")
     backlogs_line = _extract(r"Students with active backlogs:\s*(.+)", context, "N/A")
     low_cgpa_line = _extract(r"Students with CGPA < 6\.0:\s*(.+)", context, "N/A")
-    low_12th_line = _extract(r"Students with 12th marks < 60%:\s*(.+)", context, "N/A")
     avg_lk = _extract(r"Average roles blocked per student:\s*(.+)", context, "N/A")
 
     return (
-        f"Across the active cohort of **{total_students} students**, **{backlogs_line}** have active backlogs, "
-        f"**{low_cgpa_line}** have a CGPA below 6.0, and **{low_12th_line}** have 12th marks under 60%, resulting in an "
-        f"average of **{avg_lk} blocked roles per student**. Prioritizing backlog clearance, targeted aptitude/CS coaching, "
-        "and completing pending academic field verifications will unlock the most campus opportunities for restricted students."
+        f"### TPC Placement & Attendance Overview\n"
+        f"- **Cohort Size:** {total_students} students (**{sitting}** sitting in placements across **{visits}** company visits)\n"
+        f"- **Attendance & Clearances:** {att_line} with **{cleared}** total round clearances\n"
+        f"- **Academic Bottlenecks:** {backlogs_line} have active backlogs and {low_cgpa_line} have CGPA < 6.0 (avg **{avg_lk}** blocked roles/student)\n\n"
+        "See the live charts below for round-by-round attendance, clearances, and branch breakdown."
     )
+
+
+def build_role_visuals(db: Session, role: str) -> tuple[list[dict], list[dict]]:
+    """Return structured KPI metrics and Recharts-ready charts for TPC and Admin Copilot."""
+    if role == "STUDENT":
+        return [], []
+
+    from collections import Counter
+
+    students = db.query(Student).all()
+    catalog = company_catalog(db)
+    round_rows = db.query(RecruitmentRoundResult).all()
+    profiles = db.query(Profile).all()
+    dev_profiles = db.query(StudentDeveloperProfile).all()
+    projects_count = db.query(StudentProject).count()
+
+    total_students = len(students)
+    sitting_students = len({r.student_id for r in round_rows if r.appeared})
+    total_appeared = sum(1 for r in round_rows if r.appeared)
+    total_cleared = sum(1 for r in round_rows if r.appeared and (r.status or "").upper() == "CLEARED")
+    attendance_pct = round(100 * total_appeared / len(round_rows)) if round_rows else 0
+
+    # Round funnel chart
+    round_buckets: dict[str, dict[str, int]] = {}
+    for r in round_rows:
+        rname = r.round_name or "OA"
+        b = round_buckets.setdefault(rname, {"appeared": 0, "cleared": 0, "absent": 0})
+        if r.appeared:
+            b["appeared"] += 1
+            if (r.status or "").upper() == "CLEARED":
+                b["cleared"] += 1
+        else:
+            b["absent"] += 1
+
+    round_chart_data = [
+        {"name": rname, "Appeared": b["appeared"], "Cleared": b["cleared"], "Absent": b["absent"]}
+        for rname, b in round_buckets.items()
+    ]
+
+    # Branch eligibility chart
+    branch_totals: Counter[str] = Counter()
+    branch_eligible: Counter[str] = Counter()
+    for s in students:
+        br = s.branch or "Other"
+        branch_totals[br] += 1
+        prof = student_dict(s)
+        if any(evaluate(prof, c["criteria"]).get("status") == "ELIGIBLE" for c in catalog if c.get("criteria")):
+            branch_eligible[br] += 1
+
+    branch_chart_data = [
+        {"name": br, "Total": cnt, "Eligible": branch_eligible[br]}
+        for br, cnt in branch_totals.most_common(6)
+    ]
+
+    if role == "ADMIN":
+        synced_count = sum(1 for d in dev_profiles if d.last_synced_at is not None)
+        student_accounts = sum(1 for p in profiles if (p.role or "").upper() == "STUDENT")
+        metrics = [
+            {"label": "Total Students", "value": str(total_students), "sub": "In database"},
+            {"label": "Registered Accounts", "value": str(len(profiles)), "sub": f"{student_accounts} student logins"},
+            {"label": "Active Synced Profiles", "value": str(synced_count), "sub": f"{projects_count} projects added"},
+            {"label": "Placement Attendance", "value": f"{attendance_pct}%", "sub": f"{sitting_students} sitting"},
+        ]
+        charts = [
+            {
+                "title": "Portal Registration & Student Activity",
+                "subtitle": "Database records vs. registered accounts and active synced coding profiles",
+                "data": [
+                    {"name": "Students DB", "Count": total_students},
+                    {"name": "Registered", "Count": len(profiles)},
+                    {"name": "Coding Linked", "Count": len(dev_profiles)},
+                    {"name": "Synced Active", "Count": synced_count},
+                    {"name": "Sitting OA", "Count": sitting_students},
+                ],
+                "series": [{"key": "Count", "label": "Count", "color": "#1B4332"}],
+            },
+        ]
+        if round_chart_data:
+            charts.append({
+                "title": "Round Attendance & Clearances",
+                "subtitle": "Students appearing, clearing, or absent across recruitment rounds",
+                "data": round_chart_data,
+                "series": [
+                    {"key": "Appeared", "label": "Appeared", "color": "#1B4332"},
+                    {"key": "Cleared", "label": "Cleared", "color": "#10B981"},
+                    {"key": "Absent", "label": "Absent", "color": "#f59e0b"},
+                ],
+            })
+        return metrics, charts
+
+    # TPC_COORDINATOR
+    metrics = [
+        {"label": "Total Cohort", "value": str(total_students), "sub": f"{len(catalog)} active drives"},
+        {"label": "Sitting in Placements", "value": str(sitting_students), "sub": "Appeared >=1 round"},
+        {"label": "Placement Attendance", "value": f"{attendance_pct}%", "sub": f"{total_appeared} appearances"},
+        {"label": "Round Clearances", "value": str(total_cleared), "sub": "Across all rounds"},
+    ]
+    charts = []
+    if round_chart_data:
+        charts.append({
+            "title": "Placement Attendance & Round Selection",
+            "subtitle": "Appeared, cleared, and absent counts across recruitment rounds",
+            "data": round_chart_data,
+            "series": [
+                {"key": "Appeared", "label": "Appeared", "color": "#1B4332"},
+                {"key": "Cleared", "label": "Cleared", "color": "#10B981"},
+                {"key": "Absent", "label": "Absent", "color": "#f59e0b"},
+            ],
+        })
+    if branch_chart_data:
+        charts.append({
+            "title": "Branch-Wise Cohort & Eligibility",
+            "subtitle": "Total students vs. students eligible for at least one company role",
+            "data": branch_chart_data,
+            "series": [
+                {"key": "Total", "label": "Total Students", "color": "#78716c"},
+                {"key": "Eligible", "label": "Eligible (>=1 Role)", "color": "#10B981"},
+            ],
+        })
+    return metrics, charts
 
 
 # ── Main answer function ──────────────────────────────────────────────────────

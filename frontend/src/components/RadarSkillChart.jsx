@@ -104,7 +104,7 @@ export default function RadarSkillChart({
       : null;
 
   return (
-    <div className="rounded-[28px] bg-[#FFFDF9] p-5 sm:p-6 border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_6px_20px_-6px_rgba(28,25,23,0.09),0_2px_4px_rgba(28,25,23,0.05),inset_0_1px_0_rgba(255,255,255,0.95)] space-y-6">
+    <div className="rounded-[24px] bg-[#FFFDF9] p-5 sm:p-6 border border-[#E7DFD3]/90 shadow-[0_4px_20px_-4px_rgba(28,25,23,0.07),0_2px_6px_-1px_rgba(28,25,23,0.03)] space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EFE7DA] pb-4">
         <div>

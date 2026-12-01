@@ -6,3 +6,4 @@ export { EmptyState } from "./EmptyState";
 export { ToastProvider, useToast } from "./Toast";
 export { InfoTooltip } from "./InfoTooltip";
 export { BrandLogo } from "./BrandLogo";
+export { Pagination } from "./Pagination";

@@ -16,13 +16,91 @@ export const buttonClass =
   "inline-flex items-center justify-center gap-2 rounded-full bg-stone-900 px-6 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-700 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm";
 
 const RESOURCE_CACHE = new Map();
+const IN_FLIGHT = new Map();
+const SWR_STORAGE_KEY = "placeiq_swr_v1";
+const SWR_TTL_MS = 180_000;
+
+function readStorageCache(url) {
+  try {
+    const raw = sessionStorage.getItem(SWR_STORAGE_KEY);
+    if (!raw) return null;
+    const store = JSON.parse(raw);
+    const entry = store?.[url];
+    if (!entry) return null;
+    if (Date.now() - entry.ts > SWR_TTL_MS) return null;
+    RESOURCE_CACHE.set(url, entry.data);
+    return entry.data;
+  } catch {
+    return null;
+  }
+}
+
+function writeStorageCache(url, data) {
+  try {
+    const raw = sessionStorage.getItem(SWR_STORAGE_KEY);
+    const store = raw ? JSON.parse(raw) : {};
+    store[url] = { ts: Date.now(), data };
+    const keys = Object.keys(store);
+    if (keys.length > 24) {
+      keys.sort((a, b) => store[a].ts - store[b].ts);
+      delete store[keys[0]];
+    }
+    sessionStorage.setItem(SWR_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function fetchWithDedup(url) {
+  if (IN_FLIGHT.has(url)) return IN_FLIGHT.get(url);
+  const req = api
+    .get(url)
+    .then((r) => {
+      RESOURCE_CACHE.set(url, r.data);
+      writeStorageCache(url, r.data);
+      return r.data;
+    })
+    .finally(() => {
+      IN_FLIGHT.delete(url);
+    });
+  IN_FLIGHT.set(url, req);
+  return req;
+}
 
 export function clearResourceCache() {
   RESOURCE_CACHE.clear();
+  IN_FLIGHT.clear();
+  try {
+    sessionStorage.removeItem(SWR_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function prefetchResource(url) {
+  if (!url) return;
+  if (RESOURCE_CACHE.has(url) || readStorageCache(url)) return;
+  fetchWithDedup(url).catch(() => {});
+}
+
+export function prefetchPortal(role) {
+  if (!role) return;
+  if (role === "STUDENT") {
+    [
+      "/api/student/dashboard",
+      "/api/student/interview-readiness",
+      "/api/student/eligibility",
+      "/api/student/developer-profile",
+      "/api/student/actions",
+    ].forEach(prefetchResource);
+  } else {
+    ["/api/tpc/dashboard", "/api/companies"].forEach(prefetchResource);
+  }
 }
 
 export function useResource(url, revision = 0) {
-  const cached = revision === 0 ? RESOURCE_CACHE.get(url) : null;
+  const cached =
+    revision === 0 ? RESOURCE_CACHE.get(url) ?? readStorageCache(url) : null;
   const [state, setState] = useState(() =>
     cached
       ? { data: cached, loading: false, error: null }
@@ -31,18 +109,17 @@ export function useResource(url, revision = 0) {
 
   useEffect(() => {
     let active = true;
-    const hit = revision === 0 ? RESOURCE_CACHE.get(url) : null;
+    const hit =
+      revision === 0 ? RESOURCE_CACHE.get(url) ?? readStorageCache(url) : null;
     if (hit) {
       setState({ data: hit, loading: false, error: null });
     } else {
       setState({ data: null, loading: true, error: null });
     }
 
-    api
-      .get(url)
-      .then((r) => {
-        RESOURCE_CACHE.set(url, r.data);
-        if (active) setState({ data: r.data, loading: false, error: null });
+    fetchWithDedup(url)
+      .then((data) => {
+        if (active) setState({ data, loading: false, error: null });
       })
       .catch((e) => {
         if (active && !hit)
@@ -86,9 +163,9 @@ export function PageTitle({ title, subtitle, eyebrow = null, action = null }) {
     <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && (
-          <Badge variant="verified" dot size="sm" className="mb-3">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-stone-500 mb-1.5">
             {eyebrow}
-          </Badge>
+          </p>
         )}
         <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-stone-900 leading-tight">
           {title}
@@ -131,7 +208,7 @@ export function State({ loading, error }) {
   return null;
 }
 
-export function Metric({ label, value, detail, badge = null, className = "" }) {
+export function Metric({ label, value, detail, badge = null, icon = null, progress = null, className = "" }) {
   const strVal = value == null ? "" : String(value);
   const isText =
     value == null ||
@@ -144,31 +221,52 @@ export function Metric({ label, value, detail, badge = null, className = "" }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
-      className={`rounded-[28px] bg-white p-6 border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_6px_20px_-6px_rgba(28,25,23,0.09),0_2px_4px_rgba(28,25,23,0.05),inset_0_1px_0_rgba(255,255,255,0.95)] flex flex-col justify-between h-full ${className}`}
+      className={`rounded-[24px] bg-[#FFFDF9] p-6 border border-[#E7DFD3]/90 shadow-[0_4px_20px_-4px_rgba(28,25,23,0.07),0_2px_6px_-1px_rgba(28,25,23,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-emerald-300/90 hover:shadow-[0_14px_30px_-8px_rgba(27,67,50,0.14),0_4px_12px_-2px_rgba(16,185,129,0.1)] flex flex-col justify-between h-full ${className}`}
     >
       <div>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs uppercase tracking-wider font-bold text-stone-500">
-            {label}
-          </p>
+          {icon ? (
+            <div className="w-9 h-9 rounded-2xl bg-[#E7F0EA] border border-[#BBD4C3] text-[#1B4332] flex items-center justify-center shrink-0">
+              {icon}
+            </div>
+          ) : (
+            <p className="text-xs uppercase tracking-wider font-bold text-stone-500">
+              {label}
+            </p>
+          )}
           {badge}
         </div>
-        <div className="mt-4">
+        {icon && (
+          <p className="text-[11px] uppercase tracking-wider font-bold text-stone-500 mt-3">
+            {label}
+          </p>
+        )}
+        <div className={icon ? "mt-1" : "mt-4"}>
           {isText ? (
             <p className="text-base font-bold text-stone-500">
               {strVal || "Unavailable"}
             </p>
           ) : (
-            <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-600 font-mono tabular-nums">
+            <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1B4332] font-mono tabular-nums">
               {value}
             </p>
           )}
         </div>
       </div>
-      {detail && (
-        <p className="text-xs text-stone-500 mt-3 pt-2.5 border-t border-stone-100 leading-relaxed">
-          {detail}
-        </p>
+      {(detail || progress != null) && (
+        <div className="mt-4 pt-3 border-t border-[#EFE7DA] space-y-2">
+          {detail && (
+            <p className="text-xs text-stone-500 leading-relaxed">{detail}</p>
+          )}
+          {progress != null && (
+            <div className="w-full h-2 rounded-full bg-[#EFE7DA] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#1B4332] to-emerald-500 transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+              />
+            </div>
+          )}
+        </div>
       )}
     </motion.div>
   );

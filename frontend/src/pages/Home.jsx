@@ -61,33 +61,39 @@ const stories = [
 const educationQuotes = [
   {
     quote:
-      "Education is not the learning of facts, but the training of the mind to think.",
-    author: "Albert Einstein",
-    tag: "Critical Thinking",
-  },
-  {
-    quote:
-      "The whole purpose of education is to turn mirrors into windows.",
-    author: "Sydney J. Harris",
-    tag: "Perspective",
-  },
-  {
-    quote:
-      "Intelligence plus character — that is the goal of true education.",
-    author: "Martin Luther King Jr.",
-    tag: "Character & Growth",
-  },
-  {
-    quote:
-      "Education is the most powerful weapon which you can use to change the world.",
-    author: "Nelson Mandela",
-    tag: "Empowerment",
-  },
-  {
-    quote:
-      "Learning gives creativity, creativity leads to thinking, thinking provides knowledge, knowledge makes you great.",
+      "Failure will never overtake me if my determination to succeed is strong enough.",
     author: "A. P. J. Abdul Kalam",
-    tag: "Beyond Marks",
+    tag: "Resilience",
+  },
+  {
+    quote:
+      "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+    author: "Winston Churchill",
+    tag: "Keep Going",
+  },
+  {
+    quote:
+      "You may encounter many defeats, but you must not be defeated.",
+    author: "Maya Angelou",
+    tag: "Inner Strength",
+  },
+  {
+    quote:
+      "What lies behind us and what lies before us are tiny matters compared to what lies within us.",
+    author: "Ralph Waldo Emerson",
+    tag: "Self-Belief",
+  },
+  {
+    quote:
+      "I have not failed. I've just found 10,000 ways that won't work.",
+    author: "Thomas A. Edison",
+    tag: "Persistence",
+  },
+  {
+    quote:
+      "Arise, awake, and stop not until the goal is reached.",
+    author: "Swami Vivekananda",
+    tag: "Keep Moving",
   },
 ];
 
@@ -250,28 +256,39 @@ export default function Home() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-5">
-            {stories.map((item) => (
+            {stories.map((item, idx) => (
               <motion.article
                 key={item.title}
-                variants={fadeUpItem}
-                whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-                transition={getMotionTransition(prefersReducedMotion, SMOOTH_SPRING)}
-                className="rounded-[28px] bg-[#FFFDF9] border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_6px_20px_-6px_rgba(28,25,23,0.08)] overflow-hidden flex flex-col"
+                initial={{ opacity: 0, y: 28, scale: 0.92 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.25 }}
+                whileHover={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: -8, scale: 1.025 }
+                }
+                transition={{
+                  type: "spring",
+                  stiffness: 360,
+                  damping: 22,
+                  delay: idx * 0.09,
+                }}
+                className="group rounded-[24px] bg-[#FFFDF9] border border-[#E7DFD3]/90 shadow-[0_4px_20px_-4px_rgba(28,25,23,0.07),0_2px_6px_-1px_rgba(28,25,23,0.03)] hover:border-emerald-300/90 hover:shadow-[0_18px_36px_-10px_rgba(27,67,50,0.16)] transition-shadow duration-300 overflow-hidden flex flex-col cursor-default"
               >
                 <div className="h-44 sm:h-48 bg-[#F3ECE1] overflow-hidden relative">
                   <img
                     src={item.img}
                     alt={item.title}
                     loading="lazy"
-                    className="w-full h-full object-cover object-center"
+                    className="w-full h-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-110 group-hover:-translate-y-1"
                   />
-                  <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-stone-900/85 text-[#FAF6F0] text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs">
+                  <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-stone-900/85 text-[#FAF6F0] text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs shadow-sm transition-transform duration-300 group-hover:scale-105">
                     {item.tag}
                   </span>
                 </div>
                 <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-base font-extrabold text-stone-900 leading-snug">
+                    <h3 className="text-base font-extrabold text-stone-900 leading-snug group-hover:text-[#1B4332] transition-colors">
                       {item.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-stone-600 mt-2 leading-relaxed">
@@ -435,10 +452,10 @@ export default function Home() {
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <span className="text-xs uppercase tracking-widest text-emerald-700 font-bold">
-                Beyond marks &amp; cutoffs
+                One missed cutoff is not the end
               </span>
               <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mt-2">
-                Words on true education
+                It&apos;s okay if a door stays closed — keep building
               </h2>
             </div>
           </div>
@@ -464,7 +481,7 @@ export default function Home() {
                   {educationQuotes.map((item, idx) => (
                     <article
                       key={`${loopIndex}-${idx}`}
-                      className="w-[295px] sm:w-[370px] shrink-0 bg-[#FFFDF9] rounded-[28px] p-6 sm:p-7 border border-stone-200/90 border-b-[3px] border-b-stone-300/90 shadow-[0_14px_28px_-8px_rgba(28,25,23,0.13),0_4px_10px_rgba(28,25,23,0.06),inset_0_1px_0_rgba(255,255,255,0.95)] flex flex-col justify-between hover:-translate-y-1.5 hover:border-emerald-500/70 hover:border-b-emerald-600/80 hover:shadow-[0_22px_38px_-10px_rgba(27,67,50,0.2)] transition-all duration-300"
+                      className="w-[295px] sm:w-[370px] shrink-0 bg-[#FFFDF9] rounded-[24px] p-6 sm:p-7 border border-[#E7DFD3]/90 shadow-[0_6px_22px_-6px_rgba(28,25,23,0.09),0_2px_6px_rgba(28,25,23,0.04)] flex flex-col justify-between hover:-translate-y-1.5 hover:border-emerald-300/90 hover:shadow-[0_18px_34px_-10px_rgba(27,67,50,0.16)] transition-all duration-300"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-4">
@@ -484,7 +501,7 @@ export default function Home() {
                           — {item.author}
                         </span>
                         <span className="text-[11px] font-mono tabular-nums text-stone-400">
-                          0{idx + 1} / 05
+                          0{idx + 1} / 0{educationQuotes.length}
                         </span>
                       </div>
                     </article>

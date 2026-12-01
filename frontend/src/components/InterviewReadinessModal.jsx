@@ -32,7 +32,10 @@ export default function InterviewReadinessModal({ readiness, onClose }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={getMotionTransition(prefersReducedMotion, SNAPPY_SPRING)}
     >
-      <Card className="max-h-[85vh] overflow-y-auto space-y-6">
+      <Card
+        data-lenis-prevent
+        className="max-h-[85vh] overflow-y-auto space-y-6 overscroll-contain"
+      >
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#EFE7DA]">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -81,13 +84,13 @@ export default function InterviewReadinessModal({ readiness, onClose }) {
               {Object.entries(layer_breakdown).map(([key, layer]) => (
                 <div
                   key={key}
-                  className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E7DFD3] space-y-1.5"
+                  className="p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#E7DFD3] space-y-1.5 shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-stone-800 capitalize">
+                    <span className="text-xs font-bold text-stone-800 capitalize">
                       {key.replaceAll("_", " ")}
                     </span>
-                    <span className="text-xs font-mono tabular-nums font-bold text-[#1B4332]">
+                    <span className="text-xs font-mono tabular-nums font-extrabold text-[#1B4332]">
                       {layer?.score != null ? `${Math.round(layer.score)}/100` : "—"}
                     </span>
                   </div>
@@ -110,13 +113,13 @@ export default function InterviewReadinessModal({ readiness, onClose }) {
             <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-500">
               Factor Contributions
             </h4>
-            <div className="grid sm:grid-cols-2 gap-2.5">
+            <div className="grid sm:grid-cols-2 gap-3">
               {factor_contributions.map((fc, idx) => {
                 const isPositive = (fc.contribution || 0) >= 0;
                 return (
                   <div
                     key={fc.factor || idx}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF6F0] border border-[#E7DFD3] text-xs"
+                    className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#E7DFD3] text-xs shadow-2xs"
                   >
                     <div className="min-w-0">
                       <span className="font-semibold text-stone-900 block truncate">
