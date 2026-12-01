@@ -20,7 +20,7 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: ALLOWED_ORIGINS
-        value: http://localhost:5173,http://localhost:3000,https://*.vercel.app
+        value: https://placeiq-cmf5.onrender.com,http://localhost:5173,http://localhost:3000
       - key: GEMINI_API_KEY
         sync: false
       - key: SMTP_ENABLED
