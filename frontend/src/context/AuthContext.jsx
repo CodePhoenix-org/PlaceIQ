@@ -112,7 +112,11 @@ export function AuthProvider({ children }) {
     } catch {
       // ignore
     }
-    if (supabase) await supabase.auth.signOut();
+    try {
+      if (supabase) await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // ignore stale-token signOut errors
+    }
     setUser(null);
     setSession(null);
     setProfile(null);

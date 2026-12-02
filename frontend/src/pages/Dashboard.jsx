@@ -21,7 +21,7 @@ export default function Dashboard() {
   const students = useMemo(
     () =>
       (
-        data?.students.filter(
+        (data?.students || []).filter(
           (s) =>
             `${s.name} ${s.branch} ${s.batch}`
               .toLowerCase()
@@ -116,14 +116,14 @@ export default function Dashboard() {
 
           <div className="grid lg:grid-cols-2 gap-6">
             <Card title="Where Students Are Getting Stuck" subtitle={data.funnel_note}>
-              {!data.funnel.length ? (
+              {!data.funnel?.length ? (
                 <EmptyState
                   title="No historical rounds imported yet"
                   description="Upload OA and recruitment-round CSV sheets to populate cohort conversion rates."
                 />
               ) : (
                 <div className="divide-y divide-[#EFE7DA]">
-                  {data.funnel.map((stage) => {
+                  {(data.funnel || []).map((stage) => {
                     const pct = stage.appeared
                       ? Math.round((stage.cleared / stage.appeared) * 100)
                       : 0;
@@ -160,9 +160,9 @@ export default function Dashboard() {
               title="Batch eligibility bottlenecks"
               subtitle="Student-opportunity lockouts grouped by restricting policy rule."
             >
-              {Object.entries(data.bottlenecks).length ? (
+              {Object.entries(data.bottlenecks || {}).length ? (
                 <div className="divide-y divide-[#EFE7DA]">
-                  {Object.entries(data.bottlenecks)
+                  {Object.entries(data.bottlenecks || {})
                     .sort((a, b) => b[1] - a[1])
                     .map(([factor, count]) => (
                       <div
@@ -193,7 +193,7 @@ export default function Dashboard() {
 
           <Card variant="tinted" title="OA, technical and track readiness">
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              {data.readiness.message} Service/product track scores and stage bottleneck diagnostics
+              {data.readiness?.message} Service/product track scores and stage bottleneck diagnostics
               are visible on individual candidate profiles when supported by verified evidence.
             </p>
           </Card>
