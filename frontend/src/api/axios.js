@@ -43,8 +43,15 @@ if (!supabase) {
 }
 
 // ── Axios instance ───────────────────────────────────────
+const envApiUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
+const isSameOriginMistake =
+  typeof window !== "undefined" &&
+  envApiUrl &&
+  envApiUrl === window.location.origin &&
+  window.location.hostname.endsWith(".onrender.com");
+
 export const API_BASE_URL =
-  import.meta.env.VITE_API_URL?.replace(/\/+$/, "") ||
+  (!isSameOriginMistake && envApiUrl) ||
   (typeof window !== "undefined" && window.location.hostname.endsWith(".onrender.com")
     ? "https://placeiqback.onrender.com"
     : "http://localhost:8000");
