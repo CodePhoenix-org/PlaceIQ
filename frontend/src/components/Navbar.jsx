@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { API_BASE_URL as API } from "../api/axios";
 import { Badge, Button } from "./ui";
-
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 function getRouteMeta(pathname) {
   if (pathname.startsWith("/student/dashboard")) return { section: "Student", title: "Placement Readiness" };
